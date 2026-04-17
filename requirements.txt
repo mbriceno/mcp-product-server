@@ -1,0 +1,5 @@
+fastapi
+psycopg[pool]
+redis
+pydantic-settings
+uvicorn

@@ -1,50 +1,78 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report:
+- Version change: 1.1.0 → 1.2.0
+- List of modified principles:
+    - 2. Technical Stack & Standards: Removed SQLModel (ORM) in favor of Psycopg 3 (Native Async) to support high-scale connection pooling.
+    - 3. Development Principles: Replaced SQLModel requirements with "Native Async Persistence" and "Multi-Layer Caching" rules.
+    - 4. Security & Governance: Added principles for pool governance and cache security.
+- Added sections: None
+- Removed sections: None
+- Templates requiring updates:
+    - .specify/templates/plan-template.md: ✅ updated
+    - .specify/templates/spec-template.md: ✅ updated
+    - .specify/templates/tasks-template.md: ✅ updated
+- Follow-up TODOs: None
+-->
+
+# MCP Product Ecosystem - Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+## 1. Project Core Identity
+- **Goal**: Develop a scalable, enterprise-grade ecosystem to expose product data to AI models.
+- **Architecture**: **API-First & Cache-Centric**. A decoupled design where a REST API manages business logic and data persistence, optimized for high-volume read operations.
+- **Workflow**: `Postgres (DB) <-> Redis (Cache) <-> FastAPI (API) <-> MCP Server (SSE) <-> AI Client`.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### 2. Technical Stack & Standards
+- **Backend API**: Python 3.11+ using **FastAPI** for high-performance asynchronous operations.
+- **MCP Server**: Official Python `mcp` SDK with `FastMCP`.
+- **Persistence**: **PostgreSQL** with native asynchronous communication using **psycopg (Version 3)** and `AsyncConnectionPool`.
+- **Caching**: **Redis** for read-heavy endpoints and frequent query optimization.
+- **Communication**:
+    - **Internal**: MCP-to-API calls must use `httpx` (Asynchronous HTTP Client).
+    - **External**: MCP Server must use **SSE (Server-Sent Events)** for remote transport.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### 3. Development Principles (The "Leyes")
+- **Separation of Concerns**: 
+    - The **REST API** handles business logic, data validation, and database integrity.
+    - The **MCP Server** handles tool definition, semantic mapping, and AI context optimization.
+- **No Direct SQL in MCP**: Under no circumstances shall the MCP Server perform direct SQL queries. It must consume the REST API endpoints.
+- **Contract-First Development**: API schemas (OpenAPI/Pydantic) must be defined before implementing corresponding MCP tools.
+- **Strict Asynchronicity**: All network I/O (Database, API calls, SSE streams) must be non-blocking using `async/await`.
+- **Iterative Phase 1 (No-Test Policy)**: Focus on architectural integrity and functional implementation. Do not generate unit or integration tests in this phase.
+- **Independent Deliverability**: Features and user stories must be designed and implemented such that they are independently testable and deliverable increments.
+- **Native Async Persistence**: Utilize `psycopg`'s `AsyncConnection` and `AsyncCursor` for all database interactions. Raw SQL should be parameterized to prevent injection.
+- **Multi-Layer Caching**: Implement TTL-based caching for static/slow data (Categories) and an invalidation-aware strategy for volatile data (Products/Stock).
+- **Search-to-Cache Optimization**: Frequently accessed search queries (Popular Queries) must be optimized via a specialized caching layer to reduce database load.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### 4. Security & Governance
+- **Layered Authentication**:
+    - **API Layer**: Protected by Service Tokens or OAuth2/JWT.
+    - **MCP Layer**: Mandatory `X-API-Key` validation for all incoming SSE connections.
+- **Input Sanitization**: Use Pydantic models for strict type validation at both the API and MCP boundaries to prevent prompt injection or malformed data processing.
+- **Least Privilege**: The API service account used by the MCP server should have read-only permissions unless write tools are explicitly required.
+- **Connection Governance**: Use strict pooling (`AsyncConnectionPool`) with tuned `min_size` and `max_size` to prevent DB connection exhaustion under high-scale scenarios.
+- **Cache Integrity**: Ensure sensitive data is not leaked into public caching layers. All cached product data must adhere to the same visibility rules as the primary store.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### 5. Implementation Rules
+- **Tool Granularity**: Design atomic, purposeful tools (e.g., `search_products`, `get_stock_levels`) to keep the AI's context window clean and efficient.
+- **Documentation**: Every tool must include a clear, descriptive docstring that explains its "intent" to the AI.
+- **Code Style**: Adhere to PEP 8 standards and prioritize modularity (splitting logic into services, routes, and schemas).
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
-
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
-
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### 6. Core Engineering Excellence (SOLID, DRY, KISS)
+- Apply SOLID, DRY, and KISS principles to all code development. 
+- Variable and function names MUST be self-descriptive (Clean Code standards).
+- Code should be readable, maintainable, and avoid unnecessary complexity.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+This Constitution supersedes all other project documentation and practices. All Pull Requests and design reviews MUST verify compliance with these principles.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+### Versioning Policy
+- **MAJOR**: Backward incompatible governance/principle removals or redefinitions.
+- **MINOR**: New principle/section added or materially expanded guidance.
+- **PATCH**: Clarifications, wording, typo fixes, non-semantic refinements.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+### Amendment Procedure
+Changes to this Constitution must be documented in the Sync Impact Report and reflected in version number updates. Significant amendments require approval from the architecture lead.
+
+**Version**: 1.2.0 | **Ratified**: 2026-04-16 | **Last Amended**: 2026-04-17

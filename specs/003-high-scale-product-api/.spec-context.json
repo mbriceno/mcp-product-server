@@ -1,0 +1,44 @@
+{
+  "transitions": [
+    {
+      "step": "tasks",
+      "substep": null,
+      "from": null,
+      "by": "extension",
+      "at": "2026-04-17T16:10:32.494Z"
+    },
+    {
+      "step": "plan",
+      "substep": null,
+      "from": {
+        "step": "tasks",
+        "substep": null
+      },
+      "by": "extension",
+      "at": "2026-04-17T16:26:52.725Z"
+    },
+    {
+      "step": "tasks",
+      "substep": null,
+      "from": {
+        "step": "plan",
+        "substep": null
+      },
+      "by": "extension",
+      "at": "2026-04-17T16:27:06.756Z"
+    }
+  ],
+  "currentStep": "tasks",
+  "stepHistory": {
+    "tasks": {
+      "startedAt": "2026-04-17T16:10:32.494Z",
+      "completedAt": "2026-04-17T16:26:52.725Z"
+    },
+    "plan": {
+      "startedAt": "2026-04-17T16:26:52.725Z",
+      "completedAt": "2026-04-17T16:27:06.756Z"
+    }
+  },
+  "status": "active",
+  "specName": "High Scale Product Api"
+}
