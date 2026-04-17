@@ -1,12 +1,9 @@
 <!--
 Sync Impact Report:
-- Version change: 1.1.0 → 1.2.0
+- Version change: 1.2.0 → 1.3.0
 - List of modified principles:
-    - 2. Technical Stack & Standards: Removed SQLModel (ORM) in favor of Psycopg 3 (Native Async) to support high-scale connection pooling.
-    - 3. Development Principles: Replaced SQLModel requirements with "Native Async Persistence" and "Multi-Layer Caching" rules.
-    - 4. Security & Governance: Added principles for pool governance and cache security.
 - Added sections: None
-- Removed sections: None
+- Removed sections: Infrastructure & Deployment (moved to principle 2/4)
 - Templates requiring updates:
     - .specify/templates/plan-template.md: ✅ updated
     - .specify/templates/spec-template.md: ✅ updated
@@ -25,9 +22,10 @@ Sync Impact Report:
 
 ### 2. Technical Stack & Standards
 - **Backend API**: Python 3.11+ using **FastAPI** for high-performance asynchronous operations.
+- **ORM**: **SQLModel** (which integrates SQLAlchemy 2.0 + Pydantic v2).
 - **MCP Server**: Official Python `mcp` SDK with `FastMCP`.
-- **Persistence**: **PostgreSQL** with native asynchronous communication using **psycopg (Version 3)** and `AsyncConnectionPool`.
-- **Caching**: **Redis** for read-heavy endpoints and frequent query optimization.
+- **Database**: PostgreSQL with **Async Connection Pooling** using `sqlalchemy.ext.asyncio`.
+- **Caching**: **Redis** for read-aside caching strategy.
 - **Communication**:
     - **Internal**: MCP-to-API calls must use `httpx` (Asynchronous HTTP Client).
     - **External**: MCP Server must use **SSE (Server-Sent Events)** for remote transport.
@@ -41,7 +39,10 @@ Sync Impact Report:
 - **Strict Asynchronicity**: All network I/O (Database, API calls, SSE streams) must be non-blocking using `async/await`.
 - **Iterative Phase 1 (No-Test Policy)**: Focus on architectural integrity and functional implementation. Do not generate unit or integration tests in this phase.
 - **Independent Deliverability**: Features and user stories must be designed and implemented such that they are independently testable and deliverable increments.
-- **Native Async Persistence**: Utilize `psycopg`'s `AsyncConnection` and `AsyncCursor` for all database interactions. Raw SQL should be parameterized to prevent injection.
+- **Unified Modeling**: Use **SQLModel** classes to define both database tables and Pydantic schemas. Avoid redundant model definitions.
+- **No Raw SQL**: All database interactions must use the SQLModel/SQLAlchemy `select`, `insert`, `update` expressions. Raw SQL strings are prohibited.
+- **Dependency Injection**: Database sessions (`AsyncSession`) must be managed via FastAPI dependencies.
+- **Separation of Concerns**: Keep business logic in `services/`, database models in `models/`, and routes in `api/`.
 - **Multi-Layer Caching**: Implement TTL-based caching for static/slow data (Categories) and an invalidation-aware strategy for volatile data (Products/Stock).
 - **Search-to-Cache Optimization**: Frequently accessed search queries (Popular Queries) must be optimized via a specialized caching layer to reduce database load.
 
@@ -51,8 +52,9 @@ Sync Impact Report:
     - **MCP Layer**: Mandatory `X-API-Key` validation for all incoming SSE connections.
 - **Input Sanitization**: Use Pydantic models for strict type validation at both the API and MCP boundaries to prevent prompt injection or malformed data processing.
 - **Least Privilege**: The API service account used by the MCP server should have read-only permissions unless write tools are explicitly required.
-- **Connection Governance**: Use strict pooling (`AsyncConnectionPool`) with tuned `min_size` and `max_size` to prevent DB connection exhaustion under high-scale scenarios.
 - **Cache Integrity**: Ensure sensitive data is not leaked into public caching layers. All cached product data must adhere to the same visibility rules as the primary store.
+- **Connection Management**: Ensure the `AsyncEngine` and `AsyncSession` are configured with a robust pool size for high concurrency.
+- **Serialization**: Use SQLModel's `.model_dump()` and `.model_validate()` for clean JSON conversion between the DB, Cache, and API layers.
 
 ### 5. Implementation Rules
 - **Tool Granularity**: Design atomic, purposeful tools (e.g., `search_products`, `get_stock_levels`) to keep the AI's context window clean and efficient.
@@ -63,6 +65,11 @@ Sync Impact Report:
 - Apply SOLID, DRY, and KISS principles to all code development. 
 - Variable and function names MUST be self-descriptive (Clean Code standards).
 - Code should be readable, maintainable, and avoid unnecessary complexity.
+- Separate business logic into Services and Repositories. This ensures a decoupled, testable, and maintainable codebase.
+
+## Infrastructure & Deployment
+- The project MUST be "Docker-ready" at all times. A `docker-compose.yml` MUST be maintained for local development, including services for PostgreSQL, Redis, MCP server and client. 
+- All infrastructure components should be easily reproducible across environments.
 
 ## Governance
 This Constitution supersedes all other project documentation and practices. All Pull Requests and design reviews MUST verify compliance with these principles.
@@ -75,4 +82,4 @@ This Constitution supersedes all other project documentation and practices. All 
 ### Amendment Procedure
 Changes to this Constitution must be documented in the Sync Impact Report and reflected in version number updates. Significant amendments require approval from the architecture lead.
 
-**Version**: 1.2.0 | **Ratified**: 2026-04-16 | **Last Amended**: 2026-04-17
+**Version**: 1.3.0 | **Ratified**: 2026-04-16 | **Last Amended**: 2026-04-17
