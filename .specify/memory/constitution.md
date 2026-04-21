@@ -66,6 +66,7 @@ Sync Impact Report:
 - Variable and function names MUST be self-descriptive (Clean Code standards).
 - Code should be readable, maintainable, and avoid unnecessary complexity.
 - Separate business logic into Services and Repositories. This ensures a decoupled, testable, and maintainable codebase.
+- Always generate code for Python that MUST follow Ruff linter and formatter rules.
 
 ## Infrastructure & Deployment
 - The project MUST be "Docker-ready" at all times. A `docker-compose.yml` MUST be maintained for local development, including services for PostgreSQL, Redis, MCP server and client. 

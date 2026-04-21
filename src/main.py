@@ -1,29 +1,43 @@
-from contextlib import asynccontextmanager
+import contextlib
+import logging
+import sys
+
 from fastapi import FastAPI
-from src.core.config import settings
-from src.core.database import db
+
+from src.api.v1.routes import categories
 from src.core.cache import cache
+from src.core.config import settings
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup
-    await db.connect()
-    await cache.connect()
-    yield
-    # Shutdown
-    await cache.disconnect()
-    await db.disconnect()
-
-from src.api.routes import categories, products
-
-app = FastAPI(
-    title=settings.PROJECT_NAME,
-    lifespan=lifespan
+# Configuración de logging con force=True para sobrescribir configuraciones previas
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)-5.5s [%(name)s] %(message)s",
+    datefmt="%H:%M:%S",
+    stream=sys.stdout,
+    force=True,
 )
 
+logger = logging.getLogger(__name__)
+
+
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Action on startup
+    await cache.connect()
+
+    yield
+
+    # Action on shutdown
+    await cache.disconnect()
+    logger.info("--- API SHUTDOWN ---")
+
+
+app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
+
+
 app.include_router(categories.router)
-app.include_router(products.router)
+
 
 @app.get("/health")
-async def health_check():
+async def health():
     return {"status": "ok"}

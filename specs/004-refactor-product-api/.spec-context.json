@@ -1,0 +1,10 @@
+{
+  "workflow": "speckit",
+  "specName": "004-refactor-product-api",
+  "branch": "004-refactor-product-api",
+  "selectedAt": "2026-04-21T20:33:40.928Z",
+  "currentStep": "specify",
+  "status": "draft",
+  "stepHistory": {},
+  "transitions": []
+}

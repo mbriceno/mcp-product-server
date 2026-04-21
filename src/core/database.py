@@ -1,23 +1,15 @@
-from psycopg_pool import AsyncConnectionPool
-from .config import settings
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.orm import sessionmaker
+from sqlmodel.ext.asyncio.session import AsyncSession
 
-class Database:
-    def __init__(self):
-        self.pool = None
+from src.core.config import settings
 
-    async def connect(self):
-        if not self.pool:
-            self.pool = AsyncConnectionPool(
-                conninfo=settings.DATABASE_URL,
-                open=False,  # Don't open on init
-                min_size=1,
-                max_size=20,
-            )
-            await self.pool.open()
+engine = create_async_engine(settings.DATABASE_URL, echo=False, future=True)
 
-    async def disconnect(self):
-        if self.pool:
-            await self.pool.close()
-            self.pool = None
 
-db = Database()
+async def get_session() -> AsyncSession:
+    async_session = sessionmaker(
+        engine, class_=AsyncSession, expire_on_commit=False,
+    )
+    async with async_session() as session:
+        yield session
